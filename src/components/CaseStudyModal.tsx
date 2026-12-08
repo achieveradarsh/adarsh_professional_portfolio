@@ -1,30 +1,111 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ChevronRight, ShieldAlert, X } from 'lucide-react';
 import type { CaseStudy } from '../types/portfolio';
 
 interface CaseStudyModalProps {
   study: CaseStudy | null;
+  prevStudyTitle?: string;
+  nextStudyTitle?: string;
+  triggerElement?: HTMLElement | null;
   onClose: () => void;
   onNavigate: (direction: 'prev' | 'next') => void;
 }
 
-export function CaseStudyModal({ study, onClose, onNavigate }: CaseStudyModalProps) {
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
+export function CaseStudyModal({
+  study,
+  prevStudyTitle,
+  nextStudyTitle,
+  triggerElement,
+  onClose,
+  onNavigate,
+}: CaseStudyModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  // Capture trigger element on open and restore focus on close
+  useEffect(() => {
+    if (study && !wasOpenRef.current) {
+      previousFocusRef.current =
+        triggerElement ?? (document.activeElement as HTMLElement | null);
+      wasOpenRef.current = true;
+      closeButtonRef.current?.focus();
+    } else if (!study && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const target = previousFocusRef.current ?? triggerElement;
+      previousFocusRef.current = null;
+      if (target && typeof target.focus === 'function') {
+        requestAnimationFrame(() => target.focus());
+      }
+    }
+  }, [study, triggerElement]);
+
+  // Body scroll lock, Escape/Arrow shortcuts, and complete Tab/Shift+Tab focus trap
   useEffect(() => {
     if (!study) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    closeButtonRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         onClose();
-      } else if (event.key === 'ArrowLeft') {
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
         onNavigate('prev');
-      } else if (event.key === 'ArrowRight') {
+        return;
+      }
+
+      if (event.key === 'ArrowRight') {
         onNavigate('next');
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const container = dialogRef.current;
+        if (!container) return;
+
+        const focusableElements = Array.from(
+          container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.getClientRects().length > 0 || el === document.activeElement);
+
+        if (focusableElements.length === 0) {
+          event.preventDefault();
+          container.focus();
+          return;
+        }
+
+        const firstEl = focusableElements[0];
+        const lastEl = focusableElements[focusableElements.length - 1];
+        const activeEl = document.activeElement as HTMLElement | null;
+
+        if (!activeEl || !container.contains(activeEl)) {
+          event.preventDefault();
+          (event.shiftKey ? lastEl : firstEl).focus();
+          return;
+        }
+
+        if (event.shiftKey && activeEl === firstEl) {
+          event.preventDefault();
+          lastEl.focus();
+        } else if (!event.shiftKey && activeEl === lastEl) {
+          event.preventDefault();
+          firstEl.focus();
+        }
       }
     };
 
@@ -37,16 +118,20 @@ export function CaseStudyModal({ study, onClose, onNavigate }: CaseStudyModalPro
 
   if (!study) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#090E13]/80 p-3 backdrop-blur-sm sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="case-study-modal-title"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#34434D] bg-[#101820] shadow-2xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="case-study-modal-title"
+        aria-describedby="case-study-modal-summary"
+        tabIndex={-1}
+        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#34434D] bg-[#101820] shadow-2xl focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -69,21 +154,30 @@ export function CaseStudyModal({ study, onClose, onNavigate }: CaseStudyModalPro
             >
               {study.title}
             </h3>
+            <p id="case-study-modal-summary" className="sr-only">
+              Detailed engineering case study for initiative {study.number}: {study.title}. Use Tab
+              to navigate controls, Left or Right arrow keys to switch case studies, or Escape to
+              close.
+            </p>
           </div>
 
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close case study details"
+            aria-label="Close case study details dialog"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#34434D] bg-[#101820] text-[#B7C0C8] transition-colors hover:border-[#19C6B4] hover:text-[#F4F0E8]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 space-y-7 overflow-y-auto px-5 py-6 sm:px-7">
+        <div
+          tabIndex={0}
+          aria-label="Case study details content"
+          className="flex-1 space-y-7 overflow-y-auto px-5 py-6 focus:outline-none sm:px-7"
+        >
           {/* 1 & 2: Problem & Challenge */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-[#34434D] bg-[#17232C]/70 p-4">
@@ -225,28 +319,38 @@ export function CaseStudyModal({ study, onClose, onNavigate }: CaseStudyModalPro
         </div>
 
         {/* Footer navigation */}
-        <div className="flex items-center justify-between border-t border-[#34434D] bg-[#17232C] px-5 py-3.5 sm:px-7">
+        <nav
+          aria-label="Case study pagination"
+          className="flex items-center justify-between border-t border-[#34434D] bg-[#17232C] px-5 py-3.5 sm:px-7"
+        >
           <button
             type="button"
             onClick={() => onNavigate('prev')}
+            aria-label={
+              prevStudyTitle ? `Previous case study: ${prevStudyTitle}` : 'Previous case study'
+            }
             className="inline-flex items-center gap-2 rounded border border-[#34434D] bg-[#101820] px-3.5 py-2 font-mono-tech text-xs text-[#B7C0C8] transition-colors hover:border-[#19C6B4] hover:text-[#F4F0E8]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Previous
           </button>
 
-          <span className="font-mono-tech text-xs text-[#81909B]">{study.number} / 06</span>
+          <span className="font-mono-tech text-xs text-[#81909B]" aria-live="polite">
+            {study.number} / 06
+          </span>
 
           <button
             type="button"
             onClick={() => onNavigate('next')}
+            aria-label={nextStudyTitle ? `Next case study: ${nextStudyTitle}` : 'Next case study'}
             className="inline-flex items-center gap-2 rounded border border-[#34434D] bg-[#101820] px-3.5 py-2 font-mono-tech text-xs text-[#B7C0C8] transition-colors hover:border-[#19C6B4] hover:text-[#F4F0E8]"
           >
             Next
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-        </div>
+        </nav>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

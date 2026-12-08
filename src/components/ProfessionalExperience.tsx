@@ -23,14 +23,31 @@ export function ProfessionalExperience() {
           <div className="mt-10 grid gap-6 lg:grid-cols-12">
             {/* Role context card */}
             <div className="rounded-xl border border-[#34434D] bg-[#17232C] p-6 lg:col-span-4">
-              <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#D6B779]">
-                ORGANIZATIONAL CONTEXT
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#D6B779]">
+                  ORGANIZATIONAL CONTEXT
+                </span>
+                {PROFILE_META.isCurrentRole && (
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#19C6B4]/40 bg-[#101820] px-2 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#19C6B4]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#19C6B4]" aria-hidden="true" />
+                    Current Role
+                  </span>
+                )}
+              </div>
               <h3 className="mt-3 font-display text-xl font-bold text-[#F4F0E8]">
                 {PROFILE_META.organization}
               </h3>
 
               <dl className="mt-5 space-y-4 border-t border-[#34434D]/80 pt-5 text-sm">
+                <div>
+                  <dt className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#81909B]">
+                    Tenure
+                  </dt>
+                  <dd className="mt-1 font-medium text-[#D6B779]">
+                    {PROFILE_META.employmentPeriod}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-[#81909B]">{PROFILE_META.location}</dd>
+                </div>
                 <div>
                   <dt className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#81909B]">
                     Recorded Role

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ProfessionalOverview } from './components/ProfessionalOverview';
@@ -10,8 +11,14 @@ import { BeyondEngineering } from './components/BeyondEngineering';
 import { Footer } from './components/Footer';
 
 export function App() {
+  const [isCaseStudyModalOpen, setIsCaseStudyModalOpen] = useState(false);
+
   return (
-    <div className="min-h-screen bg-[#101820] text-[#F4F0E8]">
+    <div
+      inert={isCaseStudyModalOpen}
+      aria-hidden={isCaseStudyModalOpen || undefined}
+      className="min-h-screen bg-[#101820] text-[#F4F0E8]"
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-[#D6B779] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#101820]"
@@ -25,7 +32,7 @@ export function App() {
         <HeroSection />
         <ProfessionalOverview />
         <ProfessionalExperience />
-        <EngineeringInitiatives />
+        <EngineeringInitiatives onModalOpenChange={setIsCaseStudyModalOpen} />
         <EngineeringCapabilities />
         <TechnologyEcosystem />
         <ProfessionalGrowth />

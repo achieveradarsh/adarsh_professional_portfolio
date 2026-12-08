@@ -1,4 +1,4 @@
-import { ArrowUp, ArrowUpRight, Linkedin, Mail } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Download, Linkedin, Mail } from 'lucide-react';
 import { PROFILE_META } from '../data/portfolioData';
 import { Reveal } from './Reveal';
 
@@ -51,6 +51,19 @@ export function Footer() {
               >
                 <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>LinkedIn</span>
+              </a>
+
+              <span className="text-[#34434D]" aria-hidden="true">
+                ·
+              </span>
+
+              <a
+                href={PROFILE_META.resumeUrl}
+                download={PROFILE_META.resumeFileName}
+                className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#19C6B4] transition-colors duration-200 hover:text-[#F4F0E8]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume (PDF)</span>
               </a>
 
               <span className="text-[#34434D]" aria-hidden="true">

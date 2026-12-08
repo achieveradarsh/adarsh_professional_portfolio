@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download } from 'lucide-react';
 import { HERO_CONTENT, PROFILE_META } from '../data/portfolioData';
 import { ArchitectureTopology } from './ArchitectureTopology';
 
@@ -45,8 +45,17 @@ export function HeroSection() {
               </a>
 
               <a
+                href={PROFILE_META.resumeUrl}
+                download={PROFILE_META.resumeFileName}
+                className="inline-flex items-center gap-2 rounded-md border border-[#19C6B4]/65 bg-[#17232C] px-5 py-2.5 text-sm font-semibold text-[#19C6B4] transition-colors duration-200 hover:border-[#19C6B4] hover:bg-[#19C6B4]/10"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download Resume
+              </a>
+
+              <a
                 href="#experience"
-                className="inline-flex items-center gap-2 rounded-md border border-[#34434D] bg-[#17232C] px-5 py-2.5 text-sm font-medium text-[#F4F0E8] transition-colors duration-200 hover:border-[#19C6B4] hover:text-[#19C6B4]"
+                className="inline-flex items-center gap-2 rounded-md border border-[#34434D] bg-[#17232C] px-5 py-2.5 text-sm font-medium text-[#F4F0E8] transition-colors duration-200 hover:border-[#D6B779]/70 hover:text-[#D6B779]"
               >
                 Experience &amp; Operations
               </a>

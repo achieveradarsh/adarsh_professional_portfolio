@@ -1,12 +1,28 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CASE_STUDIES } from '../data/portfolioData';
 import type { CaseStudy } from '../types/portfolio';
 import { CaseStudyCard } from './CaseStudyCard';
 import { CaseStudyModal } from './CaseStudyModal';
 import { Reveal } from './Reveal';
 
-export function EngineeringInitiatives() {
+interface EngineeringInitiativesProps {
+  onModalOpenChange?: (isOpen: boolean) => void;
+}
+
+export function EngineeringInitiatives({ onModalOpenChange }: EngineeringInitiativesProps) {
   const [selectedStudy, setSelectedStudy] = useState<CaseStudy | null>(null);
+  const triggerElementRef = useRef<HTMLElement | null>(null);
+
+  const handleSelectStudy = (study: CaseStudy) => {
+    triggerElementRef.current = document.activeElement as HTMLElement | null;
+    setSelectedStudy(study);
+    onModalOpenChange?.(true);
+  };
+
+  const handleClose = () => {
+    setSelectedStudy(null);
+    onModalOpenChange?.(false);
+  };
 
   const handleNavigate = (direction: 'prev' | 'next') => {
     if (!selectedStudy) return;
@@ -18,6 +34,16 @@ export function EngineeringInitiatives() {
         : (currentIndex - 1 + CASE_STUDIES.length) % CASE_STUDIES.length;
     setSelectedStudy(CASE_STUDIES[nextIndex]);
   };
+
+  const currentIndex = selectedStudy
+    ? CASE_STUDIES.findIndex((s) => s.id === selectedStudy.id)
+    : -1;
+  const prevStudy =
+    currentIndex >= 0
+      ? CASE_STUDIES[(currentIndex - 1 + CASE_STUDIES.length) % CASE_STUDIES.length]
+      : undefined;
+  const nextStudy =
+    currentIndex >= 0 ? CASE_STUDIES[(currentIndex + 1) % CASE_STUDIES.length] : undefined;
 
   return (
     <section
@@ -47,7 +73,7 @@ export function EngineeringInitiatives() {
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {CASE_STUDIES.map((study) => (
-              <CaseStudyCard key={study.id} study={study} onSelect={setSelectedStudy} />
+              <CaseStudyCard key={study.id} study={study} onSelect={handleSelectStudy} />
             ))}
           </div>
         </Reveal>
@@ -55,7 +81,10 @@ export function EngineeringInitiatives() {
 
       <CaseStudyModal
         study={selectedStudy}
-        onClose={() => setSelectedStudy(null)}
+        prevStudyTitle={prevStudy?.title}
+        nextStudyTitle={nextStudy?.title}
+        triggerElement={triggerElementRef.current}
+        onClose={handleClose}
         onNavigate={handleNavigate}
       />
     </section>
